@@ -1,0 +1,19 @@
+# For ESP32-C3 (RISC-V): use stable toolchain. The -Tlinkall.x linker script
+# (in rustflags) provides the required symbols. The esp toolchain has check-cfg
+# and target compatibility issues.
+
+[target.riscv32imc-unknown-none-elf]
+runner = "espflash flash --monitor --chip esp32c3"
+
+[env]
+ESP_LOG="info"
+
+[build]
+# -Tlinkall.x: ESP32-C3 linker script (defines _dram_data_start, GPIO, etc.)
+# Required when using stable toolchain; esp-hal emits link-search but not link-arg
+rustflags = [
+  "-C", "force-frame-pointers",
+  "-C", "link-arg=-Tlinkall.x",
+]
+
+target = "riscv32imc-unknown-none-elf"
