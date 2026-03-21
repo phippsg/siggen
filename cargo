@@ -1,0 +1,3 @@
+#!/bin/sh
+# Project-local Cargo: avoids rustup shim when Cursor sets a bad argv0 (see BUILD.md).
+exec "$(dirname "$0")/scripts/esp-cargo" "$@"

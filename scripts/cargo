@@ -1,0 +1,4 @@
+#!/bin/sh
+# When this directory is first on PATH, plain `cargo` uses the real toolchain (via esp-cargo),
+# not ~/.cargo/bin/cargo → rustup (broken under Cursor AppImage — see BUILD.md).
+exec "$(dirname "$0")/esp-cargo" "$@"

@@ -15,11 +15,11 @@ use esp_hal::i2s::master::{Channels, Config, DataFormat, I2s};
 use esp_hal::main;
 use esp_hal::time::{Duration, Instant, Rate};
 
-use siggen::audio::{self, fill_stereo_buffer, DdsState};
+use siggen::audio::{self, DdsState, fill_stereo_buffer};
 use siggen::encoder;
 use siggen::encoder::{ChannelId, EncoderEvent};
 use siggen::oled::OledDisplay;
-use siggen::ui::SignalGeneratorApp;
+use siggen::ui::{ChannelState, SignalGeneratorApp, Waveform};
 
 extern crate alloc;
 
@@ -27,8 +27,10 @@ extern crate alloc;
 // For more information see: <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/app_image_format.html#application-description>
 esp_bootloader_esp_idf::esp_app_desc!();
 
-/// Ping-pong DMA buffer: 512 stereo frames = 2048 bytes per half.
-const DMA_BUF_BYTES: usize = 2048;
+/// Ping-pong DMA buffer: 256 stereo frames per half × 4 bytes/frame (`Data16Channel16`) = 1024 B.
+const DMA_BUF_BYTES: usize = 1024;
+
+// For fixed sine on both channels (ignore encoders), set `FORCE_SINE_TEST` in `audio.rs`.
 
 #[allow(
     clippy::large_stack_frames,
@@ -79,12 +81,14 @@ fn main() -> ! {
     oled.render(&app, display_focus);
 
     // I2S TX for PCM5102 DAC: BCK=GPIO3, LCK=GPIO4, DIN=GPIO7
-    // Ping-pong: two halves of 2048 bytes each
-    let (_, _, tx_buffer, tx_descriptors) =
-        dma_circular_buffers!(DMA_BUF_BYTES * 2);
+    // Ping-pong: two halves of 1024 bytes each
+    let (_, _, tx_buffer, tx_descriptors) = dma_circular_buffers!(DMA_BUF_BYTES * 2);
 
+    // Philips I2S timing for stereo: esp-hal exposes this as `new_tdm_philips()`.
+    // 48 kHz + `Data16Channel16`: 64×Fs frame at 16-bit stereo for cleaner ESP32-C3 clock dividers
+    // (less BCK/LR jitter → happier PCM5102A internal PLL than bad 44.1 k / 32-bit slot combos).
     let i2s_config = Config::new_tdm_philips()
-        .with_sample_rate(Rate::from_hz(audio::SAMPLE_RATE))
+        .with_sample_rate(Rate::from_hz(48_000))
         .with_data_format(DataFormat::Data16Channel16)
         .with_channels(Channels::STEREO);
 
@@ -96,9 +100,44 @@ fn main() -> ! {
         .with_dout(GPIO7)
         .build(tx_descriptors);
 
-    // Pre-fill buffer and start circular DMA
-    fill_stereo_buffer(tx_buffer.as_mut(), &app, &mut dds_ch1, &mut dds_ch2);
+    // Startup beep: 440 Hz sine on both channels for ~150 ms
+    let beep_app = SignalGeneratorApp {
+        ch1: ChannelState {
+            frequency: 440,
+            waveform: Waveform::Sine,
+            ..ChannelState::default()
+        },
+        ch2: ChannelState {
+            frequency: 440,
+            waveform: Waveform::Sine,
+            ..ChannelState::default()
+        },
+    };
+    let mut beep_dds1 = DdsState::default();
+    let mut beep_dds2 = DdsState::default();
+    fill_stereo_buffer(
+        tx_buffer.as_mut(),
+        &beep_app,
+        &mut beep_dds1,
+        &mut beep_dds2,
+    );
     let mut transfer = i2s_tx.write_dma_circular(&*tx_buffer).unwrap();
+
+    let beep_duration = Duration::from_millis(150);
+    let beep_start = Instant::now();
+    while beep_start.elapsed() < beep_duration {
+        if let Ok(avail) = transfer.available() {
+            let align = audio::STEREO_FRAME_BYTES;
+            if avail >= align {
+                let to_push = (avail / align) * align;
+                let _ = transfer.push_with(|buf| {
+                    let len = to_push.min(buf.len());
+                    fill_stereo_buffer(&mut buf[..len], &beep_app, &mut beep_dds1, &mut beep_dds2);
+                    len
+                });
+            }
+        }
+    }
 
     // KY-040 encoder GPIO interrupts
     let mut io = esp_hal::gpio::Io::new(IO_MUX);
@@ -114,16 +153,12 @@ fn main() -> ! {
     loop {
         // Feed DMA buffer when space available (ping-pong)
         if let Ok(avail) = transfer.available() {
-            if avail >= 4 {
-                let to_push = (avail / 4) * 4;
+            let align = audio::STEREO_FRAME_BYTES;
+            if avail >= align {
+                let to_push = (avail / align) * align;
                 let _ = transfer.push_with(|buf| {
                     let len = to_push.min(buf.len());
-                    fill_stereo_buffer(
-                        &mut buf[..len],
-                        &app,
-                        &mut dds_ch1,
-                        &mut dds_ch2,
-                    );
+                    fill_stereo_buffer(&mut buf[..len], &app, &mut dds_ch1, &mut dds_ch2);
                     len
                 });
             }

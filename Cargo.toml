@@ -44,3 +44,7 @@ incremental      = false
 lto              = 'fat'
 opt-level        = 's'
 overflow-checks  = false
+
+# Match `cargo clippy -- -D warnings` / rust-analyzer without per-file noise.
+[lints.clippy]
+collapsible_if = "allow"

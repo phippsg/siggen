@@ -76,7 +76,13 @@ fn rotate_waveform(w: Waveform, dir: i8) -> Waveform {
         Waveform::Triangle => 3usize,
     };
     let len = 4i32;
-    let delta = if dir >= 1 { 1 } else if dir <= -1 { -1 } else { 0 };
+    let delta = if dir >= 1 {
+        1
+    } else if dir <= -1 {
+        -1
+    } else {
+        0
+    };
     let new_idx = (idx as i32 + delta).rem_euclid(len);
     match new_idx {
         0 => Waveform::None,
@@ -155,4 +161,3 @@ impl Default for SignalGeneratorApp {
         }
     }
 }
-

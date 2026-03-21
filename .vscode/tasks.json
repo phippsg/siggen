@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "esp-cargo: build --release",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/esp-cargo",
+      "args": ["build", "--release"],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$rustc"],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "esp-cargo: clippy",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/esp-cargo",
+      "args": ["clippy", "--", "-D", "warnings"],
+      "problemMatcher": ["$rustc"],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    }
+  ]
+}

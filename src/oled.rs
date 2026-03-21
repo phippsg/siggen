@@ -1,28 +1,25 @@
 use crate::ui::{MenuState, SignalGeneratorApp, Waveform};
 use embedded_graphics::{
-    mono_font::ascii::FONT_6X10,
     mono_font::MonoTextStyle,
+    mono_font::ascii::FONT_6X10,
     pixelcolor::BinaryColor,
     prelude::*,
     text::{Baseline, Text},
 };
 use heapless::String;
 use ssd1306::{
+    I2CDisplayInterface, Ssd1306,
     mode::BufferedGraphicsMode,
     mode::DisplayConfig,
     prelude::{DisplayRotation, DisplaySize72x40, I2CInterface},
-    I2CDisplayInterface, Ssd1306,
 };
 
 /// FONT_6X10: 6 px per character width, 10 px height.
 /// 72x40 display: 12 chars per line, 4 lines.
 const LINE_H: i32 = 10;
 
-type Display<I2C> = Ssd1306<
-    I2CInterface<I2C>,
-    DisplaySize72x40,
-    BufferedGraphicsMode<DisplaySize72x40>,
->;
+type Display<I2C> =
+    Ssd1306<I2CInterface<I2C>, DisplaySize72x40, BufferedGraphicsMode<DisplaySize72x40>>;
 
 pub struct OledDisplay<I2C> {
     display: Display<I2C>,
@@ -34,9 +31,8 @@ where
 {
     pub fn new(i2c: I2C) -> Self {
         let interface = I2CDisplayInterface::new(i2c);
-        let display =
-            Ssd1306::new(interface, DisplaySize72x40, DisplayRotation::Rotate0)
-                .into_buffered_graphics_mode();
+        let display = Ssd1306::new(interface, DisplaySize72x40, DisplayRotation::Rotate0)
+            .into_buffered_graphics_mode();
 
         let mut this = Self { display };
         this.display.init().unwrap();
@@ -86,7 +82,11 @@ where
 
         // Row 2: frequency (with > when selected). Max 12 chars at 6px.
         line.clear();
-        let prefix = if ch.menu == MenuState::TuneFrequency { ">Freq:" } else { " Freq:" };
+        let prefix = if ch.menu == MenuState::TuneFrequency {
+            ">Freq:"
+        } else {
+            " Freq:"
+        };
         let _ = write!(line, "{} {}", prefix, ch.frequency);
         Text::with_baseline(&line, Point::new(0, LINE_H), style, Baseline::Top)
             .draw(&mut self.display)
@@ -94,7 +94,11 @@ where
 
         // Row 3: waveform
         line.clear();
-        let prefix = if ch.menu == MenuState::SelectWaveform { ">" } else { " " };
+        let prefix = if ch.menu == MenuState::SelectWaveform {
+            ">"
+        } else {
+            " "
+        };
         let _ = write!(line, "{}Wave: {}", prefix, waveform_code);
         Text::with_baseline(&line, Point::new(0, LINE_H * 2), style, Baseline::Top)
             .draw(&mut self.display)
@@ -102,7 +106,11 @@ where
 
         // Row 4: step (max 12 chars; "> Stp: 10000" = 12)
         line.clear();
-        let prefix = if ch.menu == MenuState::SelectStep { ">" } else { " " };
+        let prefix = if ch.menu == MenuState::SelectStep {
+            ">"
+        } else {
+            " "
+        };
         let _ = write!(line, "{}Stp: {}", prefix, step_value);
         Text::with_baseline(&line, Point::new(0, LINE_H * 3), style, Baseline::Top)
             .draw(&mut self.display)

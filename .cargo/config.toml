@@ -6,7 +6,7 @@
 runner = "espflash flash --monitor --chip esp32c3"
 
 [env]
-ESP_LOG="info"
+ESP_LOG = "info"
 
 [build]
 # -Tlinkall.x: ESP32-C3 linker script (defines _dram_data_start, GPIO, etc.)

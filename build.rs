@@ -11,7 +11,12 @@ fn main() {
     let mut f = File::create(&dest_path).unwrap();
 
     const LUT_SIZE: usize = 1024;
-    writeln!(f, "// Auto-generated sine LUT for DDS. {} entries, i16 amplitude.", LUT_SIZE).unwrap();
+    writeln!(
+        f,
+        "// Auto-generated sine LUT for DDS. {} entries, i16 amplitude.",
+        LUT_SIZE
+    )
+    .unwrap();
     writeln!(f, "pub const SINE_LUT: [i16; {}] = [", LUT_SIZE).unwrap();
 
     for i in 0..LUT_SIZE {

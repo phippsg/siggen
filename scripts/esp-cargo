@@ -1,0 +1,37 @@
+#!/bin/sh
+# Call the *real* cargo binary from the stable toolchain, not ~/.cargo/bin/cargo
+# (which is a rustup shim). When the IDE sets argv[0] to something like
+# `Cursor-2.6.20-x86_64`, rustup fails with:
+#   unknown proxy name: 'Cursor-…'
+#
+# Usage: ./scripts/esp-cargo build --release
+# Or add an alias: alias cargo-esp='…/scripts/esp-cargo'
+
+set -e
+
+RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+
+# Default host triple for toolchain directory (override if needed).
+case "${ESP_CARGO_HOST:-}" in
+"")
+	case "$(uname -s):$(uname -m)" in
+	Linux:x86_64) ESP_CARGO_HOST="x86_64-unknown-linux-gnu" ;;
+	Linux:aarch64) ESP_CARGO_HOST="aarch64-unknown-linux-gnu" ;;
+	Darwin:x86_64) ESP_CARGO_HOST="x86_64-apple-darwin" ;;
+	Darwin:arm64) ESP_CARGO_HOST="aarch64-apple-darwin" ;;
+	*)
+		echo "esp-cargo: unknown OS/arch; set ESP_CARGO_HOST to your rustup host triple" >&2
+		exit 1
+		;;
+	esac
+	;;
+esac
+
+CARGO_BIN="$RUSTUP_HOME/toolchains/stable-$ESP_CARGO_HOST/bin/cargo"
+if ! [ -x "$CARGO_BIN" ]; then
+	echo "esp-cargo: not found or not executable: $CARGO_BIN" >&2
+	echo "Install stable: rustup toolchain install stable" >&2
+	exit 1
+fi
+
+exec "$CARGO_BIN" "$@"

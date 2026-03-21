@@ -2,8 +2,10 @@
 debug/
 target/
 
-# Editor configuration
-.vscode/
+# Editor configuration (keep shared Cursor/VS Code project settings tracked)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
 .zed/
 .helix/
 .nvim.lua

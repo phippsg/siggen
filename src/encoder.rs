@@ -1,8 +1,10 @@
 #![allow(dead_code)]
 #![allow(elided_lifetimes_in_paths)]
+// Nested `if` in GPIO ISR: clearer than `if let … &&` for some toolchains / rust-analyzer versions.
+#![allow(clippy::collapsible_if)]
 
-use critical_section::Mutex;
 use core::cell::RefCell;
+use critical_section::Mutex;
 
 use esp_hal::gpio::{Event, Input, InputConfig, InputPin, Io, Pull};
 use esp_hal::handler;
@@ -29,10 +31,8 @@ pub enum EncoderEvent {
 /// We intentionally separate rotate and button events so a burst of rotation
 /// IRQs can't overwrite a button press (KY-040 contact bounce can generate
 /// multiple IRQs close together).
-static ROTATE_SLOT: Mutex<RefCell<Option<EncoderEvent>>> =
-    Mutex::new(RefCell::new(None));
-static BUTTON_SLOT: Mutex<RefCell<Option<EncoderEvent>>> =
-    Mutex::new(RefCell::new(None));
+static ROTATE_SLOT: Mutex<RefCell<Option<EncoderEvent>>> = Mutex::new(RefCell::new(None));
+static BUTTON_SLOT: Mutex<RefCell<Option<EncoderEvent>>> = Mutex::new(RefCell::new(None));
 
 static CH1_CLK: Mutex<RefCell<Option<Input>>> = Mutex::new(RefCell::new(None));
 static CH1_DT: Mutex<RefCell<Option<Input>>> = Mutex::new(RefCell::new(None));
@@ -238,14 +238,12 @@ pub fn init_gpio_interrupts<'d>(
 
 /// Publish an event from interrupt context (or from main).
 pub fn push_event(event: EncoderEvent) {
-    critical_section::with(|cs| {
-        match event {
-            EncoderEvent::Rotate { .. } => {
-                *ROTATE_SLOT.borrow(cs).borrow_mut() = Some(event);
-            }
-            EncoderEvent::Button { .. } => {
-                *BUTTON_SLOT.borrow(cs).borrow_mut() = Some(event);
-            }
+    critical_section::with(|cs| match event {
+        EncoderEvent::Rotate { .. } => {
+            *ROTATE_SLOT.borrow(cs).borrow_mut() = Some(event);
+        }
+        EncoderEvent::Button { .. } => {
+            *BUTTON_SLOT.borrow(cs).borrow_mut() = Some(event);
         }
     });
 }
@@ -261,4 +259,3 @@ pub fn pop_event() -> Option<EncoderEvent> {
         }
     })
 }
-

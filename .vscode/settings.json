@@ -1,0 +1,19 @@
+{
+  // ESP32-C3 RISC-V target (matches `.cargo/config.toml`).
+  "rust-analyzer.cargo.target": "riscv32imc-unknown-none-elf",
+  "rust-analyzer.check.extraArgs": [
+    "--target",
+    "riscv32imc-unknown-none-elf"
+  ],
+  // Cursor AppImage breaks rustup shims (`unknown proxy name: 'Cursor-…'`). Prepend `scripts/`
+  // so `cargo`, `rustc`, `rustfmt` resolve to repo shims (see BUILD.md).
+  "rust-analyzer.server.extraEnv": {
+    "PATH": "${workspaceFolder}/scripts:${env:PATH}"
+  },
+  "terminal.integrated.env.linux": {
+    "PATH": "${workspaceFolder}/scripts:${env:PATH}"
+  },
+  "terminal.integrated.env.osx": {
+    "PATH": "${workspaceFolder}/scripts:${env:PATH}"
+  }
+}
